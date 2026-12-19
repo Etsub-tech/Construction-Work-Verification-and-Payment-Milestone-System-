@@ -1,0 +1,62 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+import Layout from "./components/Layout";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import HeadDashboard from "./pages/HeadDashboard";
+import SupervisorDashboard from "./pages/SupervisorDashboard";
+import ConsultantQueue from "./pages/ConsultantQueue";
+import ClientProgress from "./pages/ClientProgress";
+import Attendance from "./pages/Attendance";
+import PayWorkers from "./pages/PayWorkers";
+import PaymentHistory from "./pages/PaymentHistory";
+import SitePhotos from "./pages/SitePhotos";
+import ConsultantBalances from "./pages/ConsultantBalances";
+import ReportsPage from "./pages/ReportsPage";
+import HeadProjects from "./pages/HeadProjects";
+import HeadAssign from "./pages/HeadAssign";
+import HeadMilestones from "./pages/HeadMilestones";
+import HeadVerifications from "./pages/HeadVerifications";
+import ClientPayments from "./pages/ClientPayments";
+import ComingSoon from "./pages/ComingSoon";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+
+      <Route path="/head" element={<Layout role="head" />}>
+        <Route index element={<HeadDashboard />} />
+        <Route path="projects" element={<HeadProjects />} />
+        <Route path="assign" element={<HeadAssign />} />
+        <Route path="milestones" element={<HeadMilestones />} />
+        <Route path="verifications" element={<HeadVerifications />} />
+        <Route path="*" element={<ComingSoon />} />
+      </Route>
+
+      <Route path="/supervisor" element={<Layout role="supervisor" />}>
+        <Route index element={<SupervisorDashboard />} />
+        <Route path="attendance" element={<Attendance />} />
+        <Route path="pay" element={<PayWorkers />} />
+        <Route path="history" element={<PaymentHistory />} />
+        <Route path="photos" element={<SitePhotos />} />
+        <Route path="*" element={<ComingSoon />} />
+      </Route>
+
+      <Route path="/consultant" element={<Layout role="consultant" />}>
+        <Route index element={<ConsultantQueue />} />
+        <Route path="balances" element={<ConsultantBalances />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="*" element={<ComingSoon />} />
+      </Route>
+
+      <Route path="/client" element={<Layout role="client" />}>
+        <Route index element={<ClientProgress />} />
+        <Route path="payments" element={<ClientPayments />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="*" element={<ComingSoon />} />
+      </Route>
+    </Routes>
+  );
+}
