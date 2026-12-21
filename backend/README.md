@@ -90,3 +90,68 @@ Errors are `{ success: false, message, errors? }`, with status 400 for bad or mi
 - Head Engineer accounts are created only with `seed:head`. The accounts API manages supervisors, consultants and clients.
 - Supervisors see only the release status of a milestone. The Head Engineer and the project's client see the amounts.
 - `client_payments` and `activity_log` are protected by database triggers, so UPDATE and DELETE are refused even from SQL.
+
+
+---
+
+# Abro Construction – Member 3 (Workers)
+
+## What I built
+- Worker registration with a duplicate national ID check (one ID, one worker)
+- Worker verification by the Head Engineer (verify, reject, send back, withdraw)
+- Assigning verified workers to projects, ending assignments, and keeping them as history
+- Worker search with filters and paging, and a worker profile
+- Privacy: consultants and clients cannot see any worker data or national IDs
+
+## How to run it
+Do Member 1's steps first (`npm run db:init` and `npm run seed:head`). Then create my tables once:
+
+    cd backend
+    mysql -u <user> -p abro < migrations/003_workers.sql
+
+On Windows PowerShell:
+
+    cmd /c "mysql -u <user> -p abro < migrations\003_workers.sql"
+
+To test assigning, a supervisor needs a project. Until Member 2's project pages are ready, add one in MySQL:
+
+    INSERT INTO projects (name, status) VALUES ('Bole Mixed-Use Complex', 'ongoing');
+    INSERT INTO project_supervisors (project_id, supervisor_id) VALUES (1, <supervisor user id>);
+
+## Tests
+    cd backend
+    node --test tests/workers.rules.test.js   # worker input rules, no database needed
+
+Postman: import `docs/workers.postman_collection.json`, log in, and put each role's token in the collection variables.
+
+## Endpoints
+All need a token. Only the Head Engineer and supervisors can use them; consultants and clients get 403.
+
+| Method and path | Who | What |
+|---|---|---|
+| GET /api/workers (q, nationalId, trade, status, page, limit) | head, supervisor | search workers |
+| POST /api/workers | supervisor | register a worker; nationalId and name required |
+| GET /api/workers/pending | head | workers waiting for verification |
+| GET /api/workers/:id | head, supervisor | profile with assignments and attendance |
+| GET /api/workers/:id/assignments | head, supervisor | the worker's projects |
+| PATCH /api/workers/:id | supervisor: phone, address, trade; head: nationalId, name | edit a worker |
+| DELETE /api/workers/:id | head, the supervisor who registered | only if the worker has no history |
+| PATCH /api/workers/:id/verify | head | `{ approved: true/false, reason? }` |
+| POST /api/workers/:id/resubmit | head, supervisor | rejected worker back to pending |
+| POST /api/workers/:id/revoke | head | `{ reason }`; refused while the worker is assigned |
+| GET /api/workers/project/:projectId (status: active, ended, all) | head, assigned supervisor | workers of a project |
+| POST /api/workers/project/:projectId | assigned supervisor | `{ workerId, siteRole, startDate? }` |
+| PATCH /api/workers/assignments/:id/end | assigned supervisor | `{ endDate?, outcome: completed/removed }` |
+
+## For the other members
+- `src/services/workers.js` → `isWorkerActiveOnProject(workerId, projectId, conn?)` and `listActiveWorkers(projectId, conn?)`. For attendance: only verified, actively assigned workers can be marked.
+- Payments: give pay only to workers assigned to that project. The worker profile shows `payments: { agreed, paid, outstanding }` as `null` until the payments module gives me a function for it.
+- If a consultant or client page shows worker names, select only `id` and `full_name`, never `national_id`.
+- I added 5 `workers.*` permissions in `src/config/permissions.js` and mounted my router in `src/routes/index.js`.
+- Activity log actions I write: `worker_registered`, `worker_updated`, `worker_deleted`, `worker_verified`, `worker_rejected`, `worker_resubmitted`, `worker_verification_revoked`, `worker_assigned`, `worker_assignment_ended`.
+
+## Decisions to confirm with the team
+- A rejection reason is optional, because the current frontend sends none. A reason box on the Reject button would be better.
+- Only the Head Engineer or the supervisor who registered a worker can delete them, and only before they have any assignment or attendance.
+- `project_workers` rows can never be deleted (database trigger), like Member 1's payment and log tables.
+- `npm run db:init` runs only `db/schema.sql`. Should it also run the files in `migrations/`?
