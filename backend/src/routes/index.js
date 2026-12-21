@@ -4,6 +4,7 @@ import { publicAuth, privateAuth } from "./auth.js";
 import accounts from "./accounts.js";
 import clientPayments from "./clientPayments.js";
 import activity from "./activity.js";
+import workers from "./workers.js";
 
 const api = Router();
 
@@ -15,6 +16,7 @@ api.use("/auth", privateAuth);
 api.use("/accounts", accounts);
 api.use(clientPayments);
 api.use(activity);
+api.use("/workers", workers);
 // Other members: mount your routers here, after authenticate, and protect each with authorize("<permission>").
 
 export default api;
