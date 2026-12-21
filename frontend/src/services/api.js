@@ -2,39 +2,61 @@
 // Today: returns mock data. Later: replace each function body with fetch("/api/...").
 import * as mock from "../data/mockData";
 
-const USE_MOCK = true;
+const USE_MOCK = true;   // only for the OTHER members' pages; login, accounts, client payments and activity log are real
 const delay = (data) => new Promise((resolve) => setTimeout(() => resolve(data), 150));
 
-// Example of the real call we will use once the backend is ready
+// Real call to the Node.js API. The server answers { success, message, data }.
+// Throws an Error carrying the server's message (and .code / .status) so pages can show it.
 async function request(path, options = {}) {
-  const res = await fetch(`/api${path}`, {
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-    ...options,
-  });
-  if (!res.ok) throw new Error("Request failed");
-  return res.json();
+  const token = localStorage.getItem("token");
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }), ...options.headers },
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Check your connection and try again.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.success) {
+    // Session ended (but a wrong password at login is not a "session ended")
+    if (res.status === 401 && path !== "/auth/login") {
+      localStorage.clear();
+      window.location.assign("/login");
+    }
+    const err = new Error(body?.message || "Request failed. Please try again.");
+    err.status = res.status; err.code = body?.code;
+    throw err;
+  }
+  return body.data;
 }
+const post = (path, data) => request(path, { method: "POST", body: JSON.stringify(data) });
+const patch = (path, data) => request(path, { method: "PATCH", body: JSON.stringify(data) });
+const qs = (params = {}) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+  return q ? `?${q}` : "";
+};
 
-// Prototype rule from the login screen: the email decides the role.
-// Returns null when no role word is found.
-function roleFromEmail(email) {
-  const e = email.toLowerCase();
-  if (e.includes("head")) return "head";
-  if (e.includes("supervisor")) return "supervisor";
-  if (e.includes("consultant")) return "consultant";
-  if (e.includes("client")) return "client";
-  return null;
-}
+// ---------- Member 1: accounts, login, client payments, activity log (always the real API) ----------
+export const login = (email, password) => post("/auth/login", { email, password });
+export const changePassword = (currentPassword, newPassword) => post("/auth/change-password", { currentPassword, newPassword });
 
-const demoNames = { head: "Hana Bekele", supervisor: "Hana Bekele", consultant: "Dawit Getachew", client: "Selamawit Assefa" };
+export const getAccounts = (filters) => request(`/accounts${qs(filters)}`);
+export const getAccountProjects = () => request("/accounts/project-options");
+export const createAccount = (form) => post("/accounts", form);
+export const updateAccount = (id, form) => patch(`/accounts/${id}`, form);
+export const setAccountActive = (id, active) => patch(`/accounts/${id}/status`, { active });
+export const resetAccountPassword = (id) => post(`/accounts/${id}/reset-password`);
 
-export function login(email, password) {
-  if (!USE_MOCK) return request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
-  const role = roleFromEmail(email);
-  if (!role) return Promise.reject(new Error("Use an email containing head, supervisor, consultant or client."));
-  return delay({ token: "demo-token", user: { name: demoNames[role], email, role } });
-}
+export const getClientMilestones = () => request("/client/milestones");
+export const recordPayment = (form) => post("/client/payments", form);
 
+export const getMilestoneReleases = () => request("/milestone-releases");
+export const getActivity = (filters) => request(`/activity${qs(filters)}`);
+export const getActivityActions = () => request("/activity/actions");
+
+// ---------- Other members: still mock data until their API exists ----------
 export const getHeadDashboard = () =>
   USE_MOCK ? delay({ stats: mock.headStats, workers: mock.workers, activity: mock.recentActivity }) : request("/head/dashboard");
 
@@ -69,5 +91,3 @@ export const getMilestones = () => (USE_MOCK ? delay(mock.milestoneData) : reque
 export const getWorkers = () => (USE_MOCK ? delay(mock.workers) : request("/workers"));
 
 // ---------- Client ----------
-export const getPendingRelease = () => (USE_MOCK ? delay(mock.pendingRelease) : request("/client/release"));
-export const recordPayment = (form) => (USE_MOCK ? delay({ ok: true }) : request("/client/payments", { method: "POST", body: JSON.stringify(form) }));

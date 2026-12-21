@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Navigate } from "react-router-dom";
-import { LayoutGrid, Building2, Users, CheckCircle2, FileText, CalendarDays, Wallet, Clock, Upload, LineChart, Bell } from "lucide-react";
+import { LayoutGrid, Building2, Users, CheckCircle2, FileText, CalendarDays, Wallet, Clock, Upload, LineChart, Bell, UserCog, ScrollText } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 // Sidebar links for each role
@@ -10,6 +10,9 @@ const menus = {
     { to: "/head/assign", label: "Assign", icon: Users },
     { to: "/head/milestones", label: "Milestones", icon: CheckCircle2 },
     { to: "/head/verifications", label: "Verifications", icon: FileText, badge: 12 },
+    { to: "/head/releases", label: "Client releases", icon: Wallet },
+    { to: "/head/accounts", label: "Accounts", icon: UserCog },
+    { to: "/head/activity", label: "Activity log", icon: ScrollText },
   ],
   supervisor: [
     { to: "/supervisor", label: "Overview", icon: LayoutGrid, end: true },
@@ -17,6 +20,7 @@ const menus = {
     { to: "/supervisor/pay", label: "Pay workers", icon: Wallet },
     { to: "/supervisor/history", label: "History", icon: Clock },
     { to: "/supervisor/photos", label: "Site photos", icon: Upload },
+    { to: "/supervisor/releases", label: "Client releases", icon: LineChart },
   ],
   consultant: [
     { to: "/consultant", label: "Review queue", icon: CheckCircle2, end: true },
@@ -36,6 +40,7 @@ const roleNames = { head: "Head engineer", supervisor: "Supervisor", consultant:
 export default function Layout({ role }) {
   const { user, logout } = useAuth();
   if (!user) return <Navigate to="/login" />;
+  if (user.mustChangePassword) return <Navigate to="/change-password" />;
   if (user.role !== role) return <Navigate to={`/${user.role}`} />;
 
   const initials = user.name.split(" ").map((w) => w[0]).join("");
@@ -46,8 +51,8 @@ export default function Layout({ role }) {
         <div className="brand"><span className="logo">A</span><div><b>ABRO</b><small>CONSTRUCTION</small></div></div>
         <nav>
           {menus[role].map(({ to, label, icon: Icon, end, badge }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link">
-              <Icon size={20} /> {label}
+            <NavLink key={to} to={to} end={end} className="nav-link" title={label}>
+              <Icon size={20} /> <span className="nav-label">{label}</span>
               {badge && <span className="nav-badge">{badge}</span>}
             </NavLink>
           ))}
@@ -55,7 +60,7 @@ export default function Layout({ role }) {
         <div className="sidebar-user">
           <span className="avatar light">{initials}</span>
           <div><b>{user.name}</b><small>{roleNames[role]}</small></div>
-          <button className="link-btn amber" onClick={logout}>Logout</button>
+          <button className="link-btn amber" onClick={logout} title="Logout">Logout</button>
         </div>
       </aside>
 
