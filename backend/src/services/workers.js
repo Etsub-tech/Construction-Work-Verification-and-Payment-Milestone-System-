@@ -262,7 +262,7 @@ export async function assignWorker(user, projectId, { workerId, siteRole, startD
   const [others] = await pool.query(
     `SELECT p.id, p.name FROM project_workers pw JOIN projects p ON p.id = pw.project_id
       WHERE pw.worker_id = ? AND pw.status = 'active' AND pw.project_id <> ?`, [workerId, projectId]);
-  const [rows] = await pool.query("SELECT * FROM project_workers WHERE id = ?", [assignmentId]);
+  const [rows] = await pool.query("SELECT pw.*, p.name AS project_name FROM project_workers pw JOIN projects p ON p.id = pw.project_id WHERE pw.id = ?", [assignmentId]);
   return {
     assignment: assignmentShape(rows[0]),
     warning: others.length ? `This worker is also active on: ${others.map((o) => o.name).join(", ")}.` : null,
@@ -284,8 +284,10 @@ export async function endAssignment(user, assignmentId, { endDate, outcome }) {
       [outcome ?? "completed", end, user.id, assignmentId]);
     await logActivity({ userId: user.id, action: "worker_assignment_ended", entityType: "project_worker", entityId: assignmentId,
       details: { outcome: outcome ?? "completed", endDate: end } }, conn);
-    const [updated] = await conn.query("SELECT * FROM project_workers WHERE id = ?", [assignmentId]);
+    const [updated] = await conn.query("SELECT pw.*, p.name AS project_name FROM project_workers pw JOIN projects p ON p.id = pw.project_id WHERE pw.id = ?", [assignmentId]);
     return assignmentShape(updated[0]);
+
+
   });
 }
 
@@ -294,8 +296,8 @@ export async function listProjectWorkers(user, projectId, status = "active") {
   await assertProjectAccess(user, projectId, { write: false });
   const filter = { active: "AND pw.status = 'active'", ended: "AND pw.status IN ('completed','removed')", all: "" }[status];
   const [rows] = await pool.query(
-    `SELECT pw.*, w.full_name, w.trade, w.verification_status
-       FROM project_workers pw JOIN workers w ON w.id = pw.worker_id
+      `SELECT pw.*, w.full_name, w.trade, w.verification_status, p.name AS project_name
+       FROM project_workers pw JOIN workers w ON w.id = pw.worker_id JOIN projects p ON p.id = pw.project_id
       WHERE pw.project_id = ? ${filter}
       ORDER BY w.full_name, pw.start_date`, [projectId]);
   return rows.map((r) => ({ ...assignmentShape(r), initials: initials(r.full_name), trade: r.trade, verification: STATUS_LABEL[r.verification_status] }));
