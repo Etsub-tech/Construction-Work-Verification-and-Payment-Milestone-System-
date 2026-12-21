@@ -61,7 +61,8 @@ export const getHeadDashboard = () =>
   USE_MOCK ? delay({ stats: mock.headStats, workers: mock.workers, activity: mock.recentActivity }) : request("/head/dashboard");
 
 export const verifyWorker = (id, approved) =>
-  USE_MOCK ? delay({ id, status: approved ? "Verified" : "Rejected" }) : request(`/workers/${id}/verify`, { method: "PATCH", body: JSON.stringify({ approved }) });
+    USE_MOCK ? delay({ id, status: approved ? "Verified" : "Rejected" })
+        : request(`/workers/${id}/verify`, { method: "PATCH", body: JSON.stringify({ approved }) }).then((r) => r.data);
 
 export const getSupervisorDashboard = () => (USE_MOCK ? delay(mock.supervisorData) : request("/supervisor/dashboard"));
 export const getConsultantQueue = () => (USE_MOCK ? delay(mock.consultantQueue) : request("/consultant/queue"));
@@ -88,6 +89,5 @@ export const createProject = (form) =>
     : request("/projects", { method: "POST", body: JSON.stringify(form) });
 export const getAssignment = () => (USE_MOCK ? delay(mock.assignment) : request("/assignments"));
 export const getMilestones = () => (USE_MOCK ? delay(mock.milestoneData) : request("/milestones"));
-export const getWorkers = () => (USE_MOCK ? delay(mock.workers) : request("/workers"));
-
+export const getWorkers = () => (USE_MOCK ? delay(mock.workers) : request("/workers").then((r) => r.data));
 // ---------- Client ----------
