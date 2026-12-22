@@ -1,17 +1,44 @@
-// The SRS permission table in one place (ACC-04, NFR-06).
-// A route is only reachable by the roles listed here. The server enforces it, not the frontend.
+
+// The SRS permission table in one place.
+// The server enforces permissions, not the frontend.
+
 export const PERMISSIONS = {
+  // Account management
   "accounts.manage": ["head"],
+
+  // Activity
   "activity.view": ["head"],
+
+  // Payments
   "payments.release": ["client"],
-  "releases.view.full": ["head", "client"],       // amounts, dates, references
-  "releases.view.status": ["head", "supervisor"], // not released / partly released / fully released
+  "releases.view.full": ["head", "client"],
+  "releases.view.status": ["head", "supervisor"],
+
+  // Authentication
   "auth.self": ["head", "supervisor", "consultant", "client"],
-  "workers.view": ["head", "supervisor"],   // WM-X1, NFR-20: no consultants or clients
+
+  // Workers
+  "workers.view": ["head", "supervisor"],
   "workers.register": ["supervisor"],
-  "workers.edit": ["head", "supervisor"],   // the service decides which fields each role may change
+  "workers.edit": ["head", "supervisor"],
   "workers.verify": ["head"],
-  "workers.assign": ["supervisor"],         // the head engineer only views assignments
+  "workers.assign": ["supervisor"],
+
+  // Projects
+  "projects.view": ["head", "supervisor", "consultant", "client"],
+  "projects.manage": ["head"],
+  "projects.assign_supervisors": ["head"],
+
+  // Reports
+  "reports.view": ["head", "supervisor", "consultant", "client"],
+  "reports.create": ["head", "supervisor"],
+  "reports.edit": ["head", "supervisor"],
+  "reports.share": ["head", "supervisor"],
+
+  // Dashboards
+  "dashboard.head": ["head"],
+  "dashboard.supervisor": ["supervisor"],
 };
 
-export const roleCan = (role, permission) => (PERMISSIONS[permission] || []).includes(role);
+export const roleCan = (role, permission) =>
+  (PERMISSIONS[permission] || []).includes(role);
