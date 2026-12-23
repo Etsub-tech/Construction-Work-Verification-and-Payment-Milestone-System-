@@ -10,6 +10,8 @@ const menus = {
     { to: "/head/assign", label: "Assign", icon: Users },
     { to: "/head/milestones", label: "Milestones", icon: CheckCircle2 },
     { to: "/head/verifications", label: "Verifications", icon: FileText, badge: 12 },
+    { to: "/head/attendance", label: "Attendance", icon: CalendarDays },
+    { to: "/head/photos", label: "Site photos", icon: Upload },
     { to: "/head/releases", label: "Client releases", icon: Wallet },
     { to: "/head/accounts", label: "Accounts", icon: UserCog },
     { to: "/head/activity", label: "Activity log", icon: ScrollText },
@@ -17,6 +19,7 @@ const menus = {
   supervisor: [
     { to: "/supervisor", label: "Overview", icon: LayoutGrid, end: true },
     { to: "/supervisor/attendance", label: "Attendance", icon: CalendarDays },
+    { to: "/supervisor/attendance-history", label: "Attendance history", icon: ScrollText },
     { to: "/supervisor/pay", label: "Pay workers", icon: Wallet },
     { to: "/supervisor/history", label: "History", icon: Clock },
     { to: "/supervisor/photos", label: "Site photos", icon: Upload },
@@ -24,11 +27,13 @@ const menus = {
   ],
   consultant: [
     { to: "/consultant", label: "Review queue", icon: CheckCircle2, end: true },
+    { to: "/consultant/photos", label: "Site photos", icon: Upload },
     { to: "/consultant/balances", label: "Balances", icon: Wallet },
     { to: "/consultant/reports", label: "Reports", icon: FileText },
   ],
   client: [
     { to: "/client", label: "Progress", icon: LineChart, end: true },
+    { to: "/client/photos", label: "Site photos", icon: Upload },
     { to: "/client/payments", label: "Payments", icon: Wallet },
     { to: "/client/reports", label: "Reports", icon: FileText },
   ],

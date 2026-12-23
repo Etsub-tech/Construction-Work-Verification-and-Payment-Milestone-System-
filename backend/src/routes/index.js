@@ -10,6 +10,8 @@ import projects from "./projects.js";
 import projectAssignments from "./projectAssignments.js";
 import dashboard from "./dashboard.js";
 import reports from "./reports.js";
+import attendance from "./attendance.js";
+import photos from "./photos.js";
 
 const api = Router();
 
@@ -30,5 +32,7 @@ api.use("/projects", projects);
 api.use("/projects", projectAssignments);
 api.use("/dashboard", dashboard);
 api.use("/reports", reports);
+api.use("/attendance", attendance);
+api.use("/photos", photos);
 
 export default api;

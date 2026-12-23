@@ -24,6 +24,12 @@ export const PERMISSIONS = {
   "workers.verify": ["head"],
   "workers.assign": ["supervisor"],
 
+  // Attendance and photos
+  "attendance.take": ["supervisor"],
+  "attendance.view": ["head", "supervisor"],
+  "photos.upload": ["supervisor"],
+  "photos.view": ["head", "supervisor", "consultant", "client"],
+
   // Projects
   "projects.view": ["head", "supervisor", "consultant", "client"],
   "projects.manage": ["head"],

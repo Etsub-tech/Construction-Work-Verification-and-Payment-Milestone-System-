@@ -155,3 +155,27 @@ All need a token. Only the Head Engineer and supervisors can use them; consultan
 - Only the Head Engineer or the supervisor who registered a worker can delete them, and only before they have any assignment or attendance.
 - `project_workers` rows can never be deleted (database trigger), like Member 1's payment and log tables.
 - `npm run db:init` runs only `db/schema.sql`. Should it also run the files in `migrations/`?
+
+---
+
+# Abro Construction – Member 4 (Attendance and photos)
+
+Run once, after `db:init` and `003_workers.sql`:
+
+    mysql -u <user> -p abro < migrations/005_attendance_photos.sql
+
+Tests (no database needed): `node --test tests/attendance.rules.test.js`
+
+| Method and path | Who | What |
+|---|---|---|
+| GET /api/attendance/projects | head, supervisor | own projects |
+| GET /api/attendance/sheet?projectId&date | assigned supervisor | workers to mark |
+| POST /api/attendance | assigned supervisor | `{ projectId, date, reason?, records: [{ workerId, status }] }` |
+| GET /api/attendance?projectId&workerId&from&to | head, supervisor | history |
+| GET /api/attendance/days-worked (same filters) | head, supervisor | days worked per worker |
+| GET /api/photos/projects, /api/photos/milestones?projectId, /api/photos?projectId, /api/photos/:id/file | all roles, own projects | view |
+| POST /api/photos?projectId&milestoneId&takenOn&description&uploadKey | assigned supervisor | body is the file |
+
+- Members 3 and 6: `countDaysWorked(workerId, projectId, from, to)` in `src/services/attendance.js`.
+- Member 5: `saveEvidence({...})` in `src/services/uploads.js`.
+- Files are stored in `backend/uploads/` (or `UPLOAD_DIR`). The database backup does not include them.

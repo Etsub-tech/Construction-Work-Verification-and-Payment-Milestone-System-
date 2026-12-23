@@ -69,13 +69,9 @@ export const getConsultantQueue = () => (USE_MOCK ? delay(mock.consultantQueue) 
 export const getClientProject = () => (USE_MOCK ? delay(mock.clientProject) : request("/client/project"));
 
 // ---------- Supervisor ----------
-export const getAttendance = () => (USE_MOCK ? delay(mock.attendanceData) : request("/supervisor/attendance"));
-export const saveAttendance = (date, records) =>
-  USE_MOCK ? delay({ ok: true }) : request("/supervisor/attendance", { method: "POST", body: JSON.stringify({ date, records }) });
 export const getPayRequests = () => (USE_MOCK ? delay(mock.payRequests) : request("/supervisor/payments"));
 export const markPaid = (id) => (USE_MOCK ? delay({ id, paidInfo: "Paid by Hana · just now" }) : request(`/supervisor/payments/${id}/paid`, { method: "PATCH" }));
 export const getPaymentHistory = () => (USE_MOCK ? delay(mock.paymentHistory) : request("/supervisor/payments/history"));
-export const getSitePhotos = () => (USE_MOCK ? delay(mock.sitePhotos) : request("/supervisor/photos"));
 
 // ---------- Consultant ----------
 export const getBalances = () => (USE_MOCK ? delay(mock.balances) : request("/consultant/balances"));
@@ -91,3 +87,22 @@ export const getAssignment = () => (USE_MOCK ? delay(mock.assignment) : request(
 export const getMilestones = () => (USE_MOCK ? delay(mock.milestoneData) : request("/milestones"));
 export const getWorkers = () => (USE_MOCK ? delay(mock.workers) : request("/workers").then((r) => r.data));
 // ---------- Client ----------
+
+// ---------- Member 4: attendance and photos (real API) ----------
+export const getAttendanceProjects = () => request("/attendance/projects");
+export const getAttendanceSheet = (projectId, date) => request(`/attendance/sheet${qs({ projectId, date })}`);
+export const saveAttendance = (body) => post("/attendance", body);
+export const getAttendanceHistory = (filters) => request(`/attendance${qs(filters)}`);
+export const getDaysWorked = (filters) => request(`/attendance/days-worked${qs(filters)}`);
+
+export const getPhotoProjects = () => request("/photos/projects");
+export const getPhotoMilestones = (projectId) => request(`/photos/milestones${qs({ projectId })}`);
+export const getPhotos = (projectId) => request(`/photos${qs({ projectId })}`);
+export const uploadPhoto = (details, file) =>
+  request(`/photos${qs(details)}`, { method: "POST", body: file, headers: { "Content-Type": file.type } });
+// <img> cannot send the login token, so the file is fetched and shown from memory.
+export async function getPhotoUrl(id) {
+  const res = await fetch(`/api/photos/${id}/file`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+  if (!res.ok) throw new Error("Could not load the file.");
+  return URL.createObjectURL(await res.blob());
+}

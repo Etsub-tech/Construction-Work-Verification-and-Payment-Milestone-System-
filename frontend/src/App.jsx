@@ -12,6 +12,7 @@ import Attendance from "./pages/Attendance";
 import PayWorkers from "./pages/PayWorkers";
 import PaymentHistory from "./pages/PaymentHistory";
 import SitePhotos from "./pages/SitePhotos";
+import AttendanceHistory from "./pages/AttendanceHistory";
 import ConsultantBalances from "./pages/ConsultantBalances";
 import ReportsPage from "./pages/ReportsPage";
 import ReleaseStatus from "./pages/ReleaseStatus";
@@ -32,6 +33,8 @@ export default function App() {
       <Route path="/head" element={<Layout role="head" />}>
         <Route path="releases" element={<ReleaseStatus />} />
         <Route index element={<HeadDashboard />} />
+        <Route path="attendance" element={<AttendanceHistory />} />
+        <Route path="photos" element={<SitePhotos />} />
         <Route path="projects" element={<HeadProjects />} />
         <Route path="assign" element={<HeadAssign />} />
         <Route path="milestones" element={<HeadMilestones />} />
@@ -45,15 +48,17 @@ export default function App() {
       <Route path="/supervisor" element={<Layout role="supervisor" />}>  
         <Route index element={<SupervisorDashboard />} />
         <Route path="attendance" element={<Attendance />} />
+        <Route path="attendance-history" element={<AttendanceHistory />} />
         <Route path="pay" element={<PayWorkers />} />
         <Route path="history" element={<PaymentHistory />} />
-        <Route path="photos" element={<SitePhotos />} />
+        <Route path="photos" element={<SitePhotos canUpload />} />
         <Route path="releases" element={<ReleaseStatus />} />
         <Route path="*" element={<ComingSoon />} />
       </Route>
 
       <Route path="/consultant" element={<Layout role="consultant" />}>
         <Route index element={<ConsultantQueue />} />
+        <Route path="photos" element={<SitePhotos />} />
         <Route path="balances" element={<ConsultantBalances />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="*" element={<ComingSoon />} />
@@ -61,6 +66,7 @@ export default function App() {
 
       <Route path="/client" element={<Layout role="client" />}>
         <Route index element={<ClientProgress />} />
+        <Route path="photos" element={<SitePhotos />} />
         <Route path="payments" element={<ClientPayments />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="*" element={<ComingSoon />} />
