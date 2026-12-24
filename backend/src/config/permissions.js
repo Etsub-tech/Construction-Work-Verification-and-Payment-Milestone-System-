@@ -9,10 +9,17 @@ export const PERMISSIONS = {
   // Activity
   "activity.view": ["head"],
 
-  // Payments
+  // Client milestone releases
   "payments.release": ["client"],
   "releases.view.full": ["head", "client"],
   "releases.view.status": ["head", "supervisor"],
+
+  // Worker payments
+  "worker-payments.allocations.manage": ["head"],
+  "worker-payments.requests.create": ["supervisor"],
+  "worker-payments.requests.review": ["head"],
+  "worker-payments.record": ["supervisor"],
+  "worker-payments.view": ["head", "supervisor", "client"],
 
   // Authentication
   "auth.self": ["head", "supervisor", "consultant", "client"],

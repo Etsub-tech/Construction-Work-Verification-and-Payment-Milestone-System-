@@ -1,5 +1,40 @@
+# Dependencies
 node_modules/
+
+# Build files
 .vite/
 dist/
+
+# Environment variables and secrets
 .env
-.env.local
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Build files
+.vite/
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local database backups and uploaded test files
+backups/
+uploads/
+test-evidence/
+
+# Operating system files
+.DS_Store
+Thumbs.db

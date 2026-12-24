@@ -114,7 +114,7 @@ export async function registerWorker(user, v) {
         `INSERT INTO workers (${cols.join(", ")}, registered_by) VALUES (${cols.map(() => "?").join(", ")}, ?)`,
         [...cols.map((c) => value[c]), user.id]);
     } catch (err) {
-      if (err.code === "ER_DUP_ENTRY") throw await duplicateIdError(value.national_id, conn); // same ID at the same moment
+      if (err.code === "ER_DUP_ENTRY") throw await duplicateIdError(value.national_id, conn);
       throw err;
     }
     await logActivity({ userId: user.id, action: "worker_registered", entityType: "worker", entityId: ins.insertId,
@@ -148,9 +148,8 @@ export async function editWorker(user, id, v) {
 }
 
 /**
- * WM-R7, BR-6: a worker with assignments, attendance or payments is never deleted.
- * Payments need an allocation on an assigned project (PAY-01, BR-5), so the assignment check
- * covers payments too. Allowed for the Head Engineer or the supervisor who registered the worker.
+ * WM-R7, BR-6: a worker with assignments, attendance or payment allocations is never deleted.
+ * Allowed for the Head Engineer or the supervisor who registered the worker.
  */
 export async function deleteWorker(user, id) {
   return withTransaction(async (conn) => {
@@ -158,10 +157,27 @@ export async function deleteWorker(user, id) {
     if (user.role !== "head" && w.registered_by !== user.id) {
       throw forbidden("Only the Head Engineer or the supervisor who registered this worker can delete it.");
     }
-    const [[{ n }]] = await conn.query("SELECT COUNT(*) AS n FROM project_workers WHERE worker_id = ?", [id]);
-    if (Number(n) > 0 || await attendanceCount(id, conn) > 0) {
-      throw conflict("This worker has assignments, attendance or payments and can never be deleted.");
+
+    const [[{ n }]] = await conn.query(
+      "SELECT COUNT(*) AS n FROM project_workers WHERE worker_id = ?",
+      [id]
+    );
+
+    // Payment allocations are checked directly so payment history is protected
+    // even if assignment-related logic changes in another module.
+    const [[{ allocationCount }]] = await conn.query(
+      "SELECT COUNT(*) AS allocationCount FROM worker_milestone_allocations WHERE worker_id = ?",
+      [id]
+    );
+
+    if (
+      Number(n) > 0 ||
+      Number(allocationCount) > 0 ||
+      await attendanceCount(id, conn) > 0
+    ) {
+      throw conflict("This worker has assignments, attendance or payment history and can never be deleted.");
     }
+
     await conn.query("DELETE FROM workers WHERE id = ?", [id]);
     await logActivity({ userId: user.id, action: "worker_deleted", entityType: "worker", entityId: id,
       details: { name: w.full_name, nationalId: w.national_id } }, conn);
@@ -286,8 +302,6 @@ export async function endAssignment(user, assignmentId, { endDate, outcome }) {
       details: { outcome: outcome ?? "completed", endDate: end } }, conn);
     const [updated] = await conn.query("SELECT pw.*, p.name AS project_name FROM project_workers pw JOIN projects p ON p.id = pw.project_id WHERE pw.id = ?", [assignmentId]);
     return assignmentShape(updated[0]);
-
-
   });
 }
 
@@ -318,7 +332,7 @@ export async function listWorkerAssignments(workerId) {
 export async function searchWorkers({ q, nationalId, trade, status, page = 1, limit = 100 }) {
   const where = [], args = [];
   if (q) { where.push("full_name LIKE ?"); args.push(`%${likeEscape(q)}%`); }
-  if (nationalId) { where.push("national_id LIKE ?"); args.push(`${likeEscape(nationalId.toUpperCase())}%`); } // prefix: uses the unique index
+  if (nationalId) { where.push("national_id LIKE ?"); args.push(`${likeEscape(nationalId.toUpperCase())}%`); }
   if (trade) { where.push("trade = ?"); args.push(trade); }
   if (status) { where.push("verification_status = ?"); args.push(status); }
   const [rows] = await pool.query(
@@ -327,15 +341,53 @@ export async function searchWorkers({ q, nationalId, trade, status, page = 1, li
   return rows.map(listShape);
 }
 
-/** WM-S2, WM-V4: details, verification, assignments, attendance summary, amounts. */
+/** WM-S2, WM-V4: details, verification, assignments, attendance summary and payment amounts. */
 export async function getProfile(id) {
   const w = await loadWorker(id);
-  const [assignments, attendance] = await Promise.all([listWorkerAssignments(id), attendanceSummary(id)]);
+
+  const [assignments, attendance, paymentResult] = await Promise.all([
+    listWorkerAssignments(id),
+    attendanceSummary(id),
+    pool.query(
+      `SELECT
+         COALESCE(SUM(a.allocated_amount), 0) AS agreed,
+         COALESCE((
+           SELECT SUM(wp.amount)
+           FROM worker_payments wp
+           JOIN worker_payment_requests r
+             ON r.id = wp.request_id
+           JOIN worker_milestone_allocations wa
+             ON wa.id = r.allocation_id
+           WHERE wa.worker_id = ?
+             AND r.status = 'approved'
+         ), 0) AS paid
+       FROM worker_milestone_allocations a
+       WHERE a.worker_id = ?`,
+      [id, id]
+    ),
+  ]);
+
+  // mysql2 returns [rows, fields] from pool.query().
+  const paymentTotals = paymentResult[0][0];
+
+  // Work in cents to avoid floating-point subtraction errors.
+  const toCents = (value) => {
+    const [whole, fraction = ""] = String(value ?? "0").split(".");
+    return Number(whole) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2));
+  };
+
+  const agreedCents = toCents(paymentTotals.agreed);
+  const paidCents = toCents(paymentTotals.paid);
+
   return {
     ...detailShape(w),
     assignments,
-    attendance,                         // from Member 4's attendance table; null until it exists
-    payments: { agreed: null, paid: null, outstanding: null }, // Member 6 fills this in when payments are merged
+    attendance,
+    payments: {
+      agreed: agreedCents / 100,
+      paid: paidCents / 100,
+      outstanding: (agreedCents - paidCents) / 100,
+    },
   };
 }
 
@@ -346,7 +398,7 @@ async function attendanceCount(workerId, conn = pool) {
     const [[{ n }]] = await conn.query("SELECT COUNT(*) AS n FROM attendance WHERE worker_id = ?", [workerId]);
     return Number(n);
   } catch (err) {
-    if (err.code === "ER_NO_SUCH_TABLE") return 0; // Member 4 has not created it yet
+    if (err.code === "ER_NO_SUCH_TABLE") return 0;
     throw err;
   }
 }

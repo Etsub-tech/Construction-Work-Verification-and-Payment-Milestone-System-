@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.js";
 import { publicAuth, privateAuth } from "./auth.js";
@@ -15,6 +14,7 @@ import photos from "./photos.js";
 import milestones from "./milestones.js";
 import inspections from "./inspections.js";
 import notifications from "./notifications.js";
+import workerPayments from "./workerPayments.js";
 
 const api = Router();
 
@@ -40,5 +40,6 @@ api.use("/photos", photos);
 api.use(milestones);
 api.use(inspections);
 api.use("/notifications", notifications);
+api.use(workerPayments);
 
 export default api;
